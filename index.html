@@ -51,7 +51,8 @@
   button.enviar{
     width:100%;margin-top:14px;padding:17px;border:1px solid var(--az);background:var(--az);color:#fff;
     font:500 12px/1 "Jost",sans-serif;letter-spacing:.28em;text-transform:uppercase;cursor:pointer;transition:opacity .2s,background .25s}
-  button.enviar:disabled{opacity:.35;cursor:default}
+  button.enviar.apagado{opacity:.4}
+  button.enviar:disabled{opacity:.6;cursor:default}
   .erro{color:var(--erro);font-size:14px;text-align:center;min-height:20px;margin-top:12px}
   .isca{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 
@@ -98,7 +99,7 @@
     </div>
 
     <input class="isca" type="text" id="site" tabindex="-1" autocomplete="off" aria-hidden="true">
-    <button class="enviar" id="enviar" type="submit" disabled>Enviar</button>
+    <button class="enviar apagado" id="enviar" type="submit">Enviar</button>
     <div class="erro" id="erro" role="alert"></div>
   </form>
 
@@ -135,9 +136,13 @@ function preencherCorretores(lista){
     $('campoCorretor').querySelector('.fixo').textContent = corretorFixo;
     return;
   }
-  const sel = $('corretor');
+  const sel = $('corretor'), atual = sel.value;
   sel.querySelectorAll('option:not([disabled])').forEach(o => o.remove());
   lista.forEach(n => { const o = document.createElement('option'); o.value = o.textContent = n; sel.appendChild(o); });
+  if (atual) {
+    if (!lista.includes(atual)) { const o = document.createElement('option'); o.value = o.textContent = atual; sel.appendChild(o); }
+    sel.value = atual;
+  }
 }
 preencherCorretores(CORRETORES_PADRAO);
 
@@ -170,16 +175,26 @@ function atualizarObs(){
 }
 
 function nomeCorretor(){ return corretorFixo || ($('corretor') ? $('corretor').value : ''); }
-function validar(){
-  const ok = $('cliente').value.trim() && nomeCorretor() && nota;
-  $('enviar').disabled = !ok; return ok;
+function faltando(){
+  if (!$('cliente').value.trim()) return ['Por favor, informe o seu nome.', $('cliente')];
+  if (!nomeCorretor()) return ['Por favor, selecione o seu especialista.', $('corretor')];
+  if (!nota) return ['Por favor, escolha de 1 a 5 estrelas.', $('estrelas')];
+  return null;
 }
-$('cliente').addEventListener('input', validar);
-if ($('corretor')) $('corretor').addEventListener('change', validar);
+function validar(){
+  const ok = !faltando();
+  $('enviar').classList.toggle('apagado', !ok);
+  if (ok) $('erro').textContent = '';
+  return ok;
+}
+['input','change','blur'].forEach(t => $('cliente').addEventListener(t, validar));
+if ($('corretor')) ['change','input','blur'].forEach(t => $('corretor').addEventListener(t, validar));
+setInterval(validar, 800); /* cobre preenchimento automático do celular */
 
 $('form').addEventListener('submit', async ev => {
   ev.preventDefault();
-  if (!validar()) return;
+  const f = faltando();
+  if (f) { $('erro').textContent = f[0]; if (f[1] && f[1].focus && f[1].tagName !== 'DIV') f[1].focus(); else if (f[1]) f[1].scrollIntoView({behavior:'smooth', block:'center'}); return; }
   const btn = $('enviar'); btn.disabled = true; btn.textContent = 'Enviando…'; $('erro').textContent = '';
   const dados = { cliente: $('cliente').value.trim(), corretor: nomeCorretor(), nota,
                   obs: $('obsCampo').value.trim(), origem, v: visita, site: $('site').value };
