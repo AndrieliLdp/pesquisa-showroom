@@ -169,13 +169,13 @@ function atualizarObs(){
   $('obs').classList.add('aberta');
 }
 
-function nomeCorretor(){ return corretorFixo || $('corretor').value; }
+function nomeCorretor(){ return corretorFixo || ($('corretor') ? $('corretor').value : ''); }
 function validar(){
   const ok = $('cliente').value.trim() && nomeCorretor() && nota;
   $('enviar').disabled = !ok; return ok;
 }
 $('cliente').addEventListener('input', validar);
-$('corretor').addEventListener('change', validar);
+if ($('corretor')) $('corretor').addEventListener('change', validar);
 
 $('form').addEventListener('submit', async ev => {
   ev.preventDefault();
