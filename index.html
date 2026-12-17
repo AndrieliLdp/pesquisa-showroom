@@ -40,6 +40,7 @@
   select:invalid{color:#9aa0aa}
   textarea{resize:none;min-height:92px;border:1px solid var(--linha);padding:12px 14px;font-size:16px;background:#fff}
   textarea:focus{border-color:var(--az)}
+  .opc{text-transform:none;letter-spacing:.02em;font-weight:300;color:#b3aba0}
   .fixo{font:400 17px/1.4 "Jost",sans-serif;color:var(--az);padding:8px 0 10px;border-bottom:1px solid var(--linha)}
 
   .estrelas{display:flex;justify-content:space-between;gap:4px;margin:14px 0 6px}
@@ -103,8 +104,9 @@
     </div>
 
     <div class="campo" id="campoCorretor">
-      <label for="corretor">Seu especialista</label>
-      <select id="corretor" required><option value="" disabled selected>Selecione</option></select>
+      <label for="corretor">Seu especialista <span class="opc">(opcional)</span></label>
+      <input type="text" id="corretor" list="listaCorretores" maxlength="120" autocomplete="off" autocapitalize="words">
+      <datalist id="listaCorretores"></datalist>
     </div>
 
     <div class="campo">
@@ -154,17 +156,13 @@ if (q.get('n')) $('cliente').value = q.get('n').trim();
 
 function preencherCorretores(lista){
   if (corretorFixo){
-    $('campoCorretor').innerHTML = '<span class="rotulo">Seu especialista</span><div class="fixo"></div>';
+    $('campoCorretor').innerHTML = '<span class="rotulo">Seu especialista</span><div class="fixo"></div><datalist id="listaCorretores"></datalist>';
     $('campoCorretor').querySelector('.fixo').textContent = corretorFixo;
     return;
   }
-  const sel = $('corretor'), atual = sel.value;
-  sel.querySelectorAll('option:not([disabled])').forEach(o => o.remove());
-  lista.forEach(n => { const o = document.createElement('option'); o.value = o.textContent = n; sel.appendChild(o); });
-  if (atual) {
-    if (!lista.includes(atual)) { const o = document.createElement('option'); o.value = o.textContent = atual; sel.appendChild(o); }
-    sel.value = atual;
-  }
+  const dl = $('listaCorretores');            /* só sugestões; o cliente digita livremente */
+  dl.innerHTML = '';
+  lista.forEach(n => { const o = document.createElement('option'); o.value = n; dl.appendChild(o); });
 }
 preencherCorretores(CORRETORES_PADRAO);
 
@@ -196,10 +194,19 @@ function atualizarObs(){
   $('obs').classList.add('aberta');
 }
 
-function nomeCorretor(){ return corretorFixo || ($('corretor') ? $('corretor').value : ''); }
+function nomeCorretor(){ return corretorFixo || ($('corretor') ? $('corretor').value.trim() : ''); }
+/* "debora" -> "Debora Ferreira Rodrigues" se bater com um único nome da lista; senão, só ajusta maiúsculas */
+function padronizar(t){
+  const sem = x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const alvo = sem(t); if (!alvo) return '';
+  const lista = [...document.querySelectorAll('#listaCorretores option')].map(o => o.value);
+  const exato = lista.find(n => sem(n) === alvo); if (exato) return exato;
+  const parecidos = lista.filter(n => (' ' + sem(n)).includes(' ' + alvo));
+  if (alvo.length >= 3 && parecidos.length === 1) return parecidos[0];
+  return t.toLowerCase().replace(/(^|\s)(\S)/g, (m, e, l) => e + l.toUpperCase());
+}
 function faltando(){
   if (!$('cliente').value.trim()) return ['Por favor, informe o seu nome.', $('cliente')];
-  if (!nomeCorretor()) return ['Por favor, selecione o seu especialista.', $('corretor')];
   if (!nota) return ['Por favor, escolha de 1 a 5 estrelas.', $('estrelas')];
   return null;
 }
@@ -218,7 +225,7 @@ $('form').addEventListener('submit', async ev => {
   const f = faltando();
   if (f) { $('erro').textContent = f[0]; if (f[1] && f[1].focus && f[1].tagName !== 'DIV') f[1].focus(); else if (f[1]) f[1].scrollIntoView({behavior:'smooth', block:'center'}); return; }
   const btn = $('enviar'); btn.disabled = true; btn.textContent = 'Enviando…'; $('erro').textContent = '';
-  const dados = { cliente: $('cliente').value.trim(), corretor: nomeCorretor(), nota,
+  const dados = { cliente: $('cliente').value.trim(), corretor: corretorFixo || padronizar(nomeCorretor()) || 'Não informado', nota,
                   obs: $('obsCampo').value.trim(), origem, v: visita, site: $('site').value };
   try{
     let r = { ok: true };
@@ -244,7 +251,7 @@ $('form').addEventListener('submit', async ev => {
 function reiniciar(){
   $('form').reset(); nota = 0; pintar();
   $('obs').classList.remove('aberta'); $('obsCampo').value = ''; $('erro').textContent = '';
-  if ($('corretor')) $('corretor').selectedIndex = 0;
+  if ($('corretor')) $('corretor').value = '';
   const btn = $('enviar'); btn.disabled = false; btn.textContent = 'Enviar';
   $('app').classList.remove('enviado'); validar(); window.scrollTo(0, 0);
   if (document.activeElement) document.activeElement.blur();
@@ -264,7 +271,7 @@ if (tablet){
   document.addEventListener('visibilitychange', manterLigada);
   document.addEventListener('pointerdown', () => { if (!trava || trava.released) manterLigada(); });
   setInterval(() => fetch(API + '?api=config', {credentials:'omit'}).then(r => r.json()).then(d => {   /* lista sempre atualizada */
-    if (d && d.ok && d.corretores && !$('app').classList.contains('enviado') && !($('corretor') && $('corretor').value)) { corte = Number(d.corte) || 3; preencherCorretores(d.corretores); }
+    if (d && d.ok && d.corretores && !$('app').classList.contains('enviado') && !$('corretor')?.value) { corte = Number(d.corte) || 3; preencherCorretores(d.corretores); }
   }).catch(() => {}), 30 * 60000);
 }
 </script>
