@@ -105,7 +105,7 @@
 
     <div class="campo" id="campoCorretor">
       <label for="corretor">Seu especialista <span class="opc">(opcional)</span></label>
-      <input type="text" id="corretor" list="listaCorretores" maxlength="120" autocomplete="off" autocapitalize="words">
+      <input type="text" id="corretor" maxlength="120" autocomplete="off" autocapitalize="words">
       <datalist id="listaCorretores"></datalist>
     </div>
 
@@ -218,6 +218,11 @@ function validar(){
 }
 ['input','change','blur'].forEach(t => $('cliente').addEventListener(t, validar));
 if ($('corretor')) ['change','input','blur'].forEach(t => $('corretor').addEventListener(t, validar));
+/* sugestões de nomes só depois de 2 letras digitadas (no Android a lista abria inteira ao tocar no campo) */
+if ($('corretor')) $('corretor').addEventListener('input', e => {
+  const c = e.target;
+  if (c.value.trim().length >= 2) c.setAttribute('list', 'listaCorretores'); else c.removeAttribute('list');
+});
 setInterval(validar, 800); /* cobre preenchimento automático do celular */
 
 $('form').addEventListener('submit', async ev => {
@@ -251,7 +256,7 @@ $('form').addEventListener('submit', async ev => {
 function reiniciar(){
   $('form').reset(); nota = 0; pintar();
   $('obs').classList.remove('aberta'); $('obsCampo').value = ''; $('erro').textContent = '';
-  if ($('corretor')) $('corretor').value = '';
+  if ($('corretor')) { $('corretor').value = ''; $('corretor').removeAttribute('list'); }
   const btn = $('enviar'); btn.disabled = false; btn.textContent = 'Enviar';
   $('app').classList.remove('enviado'); validar(); window.scrollTo(0, 0);
   if (document.activeElement) document.activeElement.blur();
