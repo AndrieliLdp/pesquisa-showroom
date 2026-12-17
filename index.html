@@ -6,7 +6,13 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#faf8f5">
 <title>Sua experiência · Kempinski Laje de Pedra</title>
-<link rel="icon" href="logo.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Pesquisa SH">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
@@ -126,7 +132,10 @@ const $ = id => document.getElementById(id);
 const q = new URLSearchParams(location.search);
 const corretorFixo = (q.get('c') || '').trim();
 const visita = (q.get('v') || '').trim();
-const origem = q.get('o') || (q.has('c') ? 'Link' : 'QR');
+const instalado = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true;
+const tablet = q.get('modo') === 'tablet' || (instalado && !q.has('c'));
+const origem = q.get('o') || (tablet ? 'Tablet' : (q.has('c') ? 'Link' : 'QR'));
+if (tablet) { $('cliente').setAttribute('autocomplete', 'off'); $('cliente').setAttribute('name', 'nome-' + Date.now()); }
 
 if (q.get('n')) $('cliente').value = q.get('n').trim();
 
@@ -211,11 +220,40 @@ $('form').addEventListener('submit', async ev => {
       ? 'Sua avaliação chegou diretamente à nossa direção e será tratada com toda a atenção.'
       : 'Foi um prazer receber você. Até breve, na Serra Gaúcha.';
     $('app').classList.add('enviado'); window.scrollTo(0, 0);
+    if (tablet) setTimeout(reiniciar, 9000);
   }catch(e){
     $('erro').textContent = e.message && e.message.length < 90 ? e.message : 'Não foi possível enviar. Verifique a conexão e tente novamente.';
     btn.disabled = false; btn.textContent = 'Enviar';
   }
 });
+
+/* ---------- Modo tablet: volta ao início sozinho e mantém a tela ligada ---------- */
+function reiniciar(){
+  $('form').reset(); nota = 0; pintar();
+  $('obs').classList.remove('aberta'); $('obsCampo').value = ''; $('erro').textContent = '';
+  if ($('corretor')) $('corretor').selectedIndex = 0;
+  const btn = $('enviar'); btn.disabled = false; btn.textContent = 'Enviar';
+  $('app').classList.remove('enviado'); validar(); window.scrollTo(0, 0);
+  if (document.activeElement) document.activeElement.blur();
+}
+if (tablet){
+  let ultimo = Date.now();
+  ['touchstart','pointerdown','keydown','input'].forEach(t => document.addEventListener(t, () => ultimo = Date.now(), {passive:true}));
+  setInterval(() => {   /* formulário começado e abandonado por 2 min -> limpa */
+    const começado = $('cliente').value || nota || $('obsCampo').value || ($('corretor') && $('corretor').value);
+    if (!$('app').classList.contains('enviado') && começado && Date.now() - ultimo > 120000) reiniciar();
+  }, 10000);
+  let trava = null;
+  async function manterLigada(){
+    try { if ('wakeLock' in navigator && document.visibilityState === 'visible') trava = await navigator.wakeLock.request('screen'); } catch(e) {}
+  }
+  manterLigada();
+  document.addEventListener('visibilitychange', manterLigada);
+  document.addEventListener('pointerdown', () => { if (!trava || trava.released) manterLigada(); });
+  setInterval(() => fetch(API + '?api=config', {credentials:'omit'}).then(r => r.json()).then(d => {   /* lista sempre atualizada */
+    if (d && d.ok && d.corretores && !$('app').classList.contains('enviado') && !($('corretor') && $('corretor').value)) { corte = Number(d.corte) || 3; preencherCorretores(d.corretores); }
+  }).catch(() => {}), 30 * 60000);
+}
 </script>
 </body>
 </html>
