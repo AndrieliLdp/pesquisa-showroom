@@ -238,7 +238,7 @@ $('form').addEventListener('submit', async ev => {
     $('fimTitulo').textContent = 'Muito obrigado, ' + primeiro.charAt(0).toUpperCase() + primeiro.slice(1).toLowerCase() + '.';
     $('fimTexto').textContent = nota <= corte
       ? 'Sua avaliação chegou diretamente à nossa direção e será tratada com toda a atenção.'
-      : 'Foi um prazer receber você. Até breve, na Serra Gaúcha.';
+      : 'Até breve.';
     $('app').classList.add('enviado'); window.scrollTo(0, 0);
     if (tablet) setTimeout(reiniciar, 9000);
   }catch(e){
