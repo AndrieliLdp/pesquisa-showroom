@@ -70,6 +70,19 @@
   .enviado form,.enviado .topo{display:none}
   .enviado .fim{display:block}
 
+  @media (min-width:700px){
+    body.tablet main{max-width:620px;padding-top:calc(56px + env(safe-area-inset-top))}
+    body.tablet .logo{width:150px;margin-bottom:44px}
+    body.tablet h1{font-size:46px}
+    body.tablet .lead{font-size:18px;max-width:440px}
+    body.tablet label,body.tablet .rotulo{font-size:12px}
+    body.tablet input[type=text],body.tablet select,body.tablet .fixo{font-size:21px}
+    body.tablet .estrelas svg{width:58px;height:58px}
+    body.tablet .legenda{font-size:24px}
+    body.tablet textarea{font-size:18px;min-height:110px}
+    body.tablet button.enviar{padding:22px;font-size:14px}
+    body.tablet .fim h1{font-size:52px}
+  }
   footer{text-align:center;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:#b3aba0;padding:0 20px calc(22px + env(safe-area-inset-bottom))}
 </style>
 </head>
@@ -135,7 +148,7 @@ const visita = (q.get('v') || '').trim();
 const instalado = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true;
 const tablet = q.get('modo') === 'tablet' || (instalado && !q.has('c'));
 const origem = q.get('o') || (tablet ? 'Tablet' : (q.has('c') ? 'Link' : 'QR'));
-if (tablet) { $('cliente').setAttribute('autocomplete', 'off'); $('cliente').setAttribute('name', 'nome-' + Date.now()); }
+if (tablet) { document.body.classList.add('tablet'); $('cliente').setAttribute('autocomplete', 'off'); $('cliente').setAttribute('name', 'nome-' + Date.now()); }
 
 if (q.get('n')) $('cliente').value = q.get('n').trim();
 
