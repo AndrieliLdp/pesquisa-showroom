@@ -51,6 +51,10 @@
   .estrelas button:active svg{transform:scale(.9)}
   .legenda{text-align:center;min-height:24px;font:italic 400 19px/1.2 "Cormorant Garamond",serif;color:var(--az)}
 
+  .nota-linha .rotulo{text-align:center;margin-bottom:0}
+  .nota-linha .estrelas{margin:8px 0 2px}
+  .nota-linha .legenda{font-size:17px;min-height:22px}
+  #obsTxt.pede{text-transform:none;letter-spacing:.01em;font:400 15px/1.45 "Jost",sans-serif;color:var(--sub)}
   .obs{overflow:hidden;max-height:0;opacity:0;transition:max-height .45s ease,opacity .35s ease,margin .35s}
   .obs.aberta{max-height:260px;opacity:1;margin-top:8px}
   .obs p{margin:0 0 10px;font-size:14px;color:var(--sub)}
@@ -80,7 +84,7 @@
     body.tablet .lead.serif{font-size:25px;max-width:520px}
     body.tablet label,body.tablet .rotulo{font-size:12px}
     body.tablet input[type=text],body.tablet select,body.tablet .fixo{font-size:21px}
-    body.tablet .estrelas svg{width:58px;height:58px}
+    body.tablet .estrelas svg{width:54px;height:54px}
     body.tablet .legenda{font-size:24px}
     body.tablet textarea{font-size:18px;min-height:110px}
     body.tablet button.enviar{padding:22px;font-size:14px}
@@ -100,9 +104,21 @@
   </div>
 
   <form id="form" novalidate autocomplete="on">
+    <div class="campo nota-linha">
+      <span class="rotulo">Atendimento</span>
+      <div class="estrelas" id="estrelasAt" role="radiogroup" aria-label="Atendimento, nota de 1 a 5"></div>
+      <div class="legenda" id="legendaAt" aria-live="polite"></div>
+    </div>
+
+    <div class="campo nota-linha">
+      <span class="rotulo">Projeto</span>
+      <div class="estrelas" id="estrelasPj" role="radiogroup" aria-label="Projeto, nota de 1 a 5"></div>
+      <div class="legenda" id="legendaPj" aria-live="polite"></div>
+    </div>
+
     <div class="campo">
-      <label for="cliente">Seu nome</label>
-      <input type="text" id="cliente" name="name" autocomplete="name" maxlength="120" required>
+      <label for="cliente">Seu nome <span class="opc">(opcional)</span></label>
+      <input type="text" id="cliente" name="name" autocomplete="name" maxlength="120">
     </div>
 
     <div class="campo" id="campoCorretor">
@@ -112,13 +128,8 @@
     </div>
 
     <div class="campo">
-      <span class="rotulo">Sua avaliação</span>
-      <div class="estrelas" id="estrelas" role="radiogroup" aria-label="Nota de 1 a 5"></div>
-      <div class="legenda" id="legenda" aria-live="polite"></div>
-      <div class="obs" id="obs">
-        <p id="obsTxt"></p>
-        <textarea id="obsCampo" maxlength="2000" aria-label="Comentário"></textarea>
-      </div>
+      <label for="obsCampo" id="obsTxt">Comentário <span class="opc">(opcional)</span></label>
+      <textarea id="obsCampo" maxlength="2000"></textarea>
     </div>
 
     <input class="isca" type="text" id="site" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -144,7 +155,7 @@ const CORRETORES_PADRAO = ['Ariane Barbosa','Bianca Michel','Carolina De Jesus',
   'Raquel Castro','Renata Rolim','Roselene Amaral','Sandenir Costa'];
 const LEGENDAS = ['', 'Abaixo do esperado', 'Pode melhorar', 'Boa', 'Muito boa', 'Excepcional'];
 
-let corte = 3, nota = 0;
+let corte = 3;
 const $ = id => document.getElementById(id);
 const q = new URLSearchParams(location.search);
 const corretorFixo = (q.get('c') || '').trim();
@@ -174,26 +185,29 @@ if (API){
   }).catch(() => {});
 }
 
-/* Estrelas */
+/* Estrelas: duas notas (Atendimento e Projeto) */
+const notas = { At: 0, Pj: 0 };
 const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.75 5.75 6.3.8-4.62 4.37 1.17 6.24L12 16.9l-5.6 3.06 1.17-6.24L2.95 9.35l6.3-.8z" stroke-linejoin="round"/></svg>';
-for (let i = 1; i <= 5; i++){
-  const b = document.createElement('button');
-  b.type = 'button'; b.innerHTML = STAR; b.setAttribute('role','radio');
-  b.setAttribute('aria-label', i + (i === 1 ? ' estrela' : ' estrelas') + ' — ' + LEGENDAS[i]);
-  b.onclick = () => { nota = i; pintar(); atualizarObs(); validar(); };
-  $('estrelas').appendChild(b);
-}
+['At', 'Pj'].forEach(k => {
+  for (let i = 1; i <= 5; i++){
+    const b = document.createElement('button');
+    b.type = 'button'; b.innerHTML = STAR; b.setAttribute('role','radio');
+    b.setAttribute('aria-label', i + (i === 1 ? ' estrela' : ' estrelas') + ' — ' + LEGENDAS[i]);
+    b.onclick = () => { notas[k] = i; pintar(); atualizarObs(); validar(); };
+    $('estrelas' + k).appendChild(b);
+  }
+});
 function pintar(){
-  [...$('estrelas').children].forEach((b, k) => { b.classList.toggle('on', k < nota); b.setAttribute('aria-checked', k + 1 === nota); });
-  $('legenda').textContent = LEGENDAS[nota] || '';
+  ['At', 'Pj'].forEach(k => {
+    [...$('estrelas' + k).children].forEach((b, i) => { b.classList.toggle('on', i < notas[k]); b.setAttribute('aria-checked', i + 1 === notas[k]); });
+    $('legenda' + k).textContent = LEGENDAS[notas[k]] || '';
+  });
 }
+const notaBaixa = () => (notas.At && notas.At <= corte) || (notas.Pj && notas.Pj <= corte);
 function atualizarObs(){
-  if (!nota) return;
-  const baixa = nota <= corte;
-  $('obsTxt').textContent = baixa
-    ? 'Lamentamos não ter superado suas expectativas. Poderia nos contar o que poderíamos ter feito melhor?'
-    : 'Gostaria de deixar uma mensagem? (opcional)';
-  $('obs').classList.add('aberta');
+  const l = $('obsTxt');
+  if (notaBaixa()) { l.classList.add('pede'); l.textContent = 'Lamentamos não ter superado suas expectativas. Poderia nos contar o que poderíamos ter feito melhor?'; }
+  else { l.classList.remove('pede'); l.innerHTML = 'Comentário <span class="opc">(opcional)</span>'; }
 }
 
 function nomeCorretor(){ return corretorFixo || ($('corretor') ? $('corretor').value.trim() : ''); }
@@ -208,8 +222,8 @@ function padronizar(t){
   return t.toLowerCase().replace(/(^|\s)(\S)/g, (m, e, l) => e + l.toUpperCase());
 }
 function faltando(){
-  if (!$('cliente').value.trim()) return ['Por favor, informe o seu nome.', $('cliente')];
-  if (!nota) return ['Por favor, escolha de 1 a 5 estrelas.', $('estrelas')];
+  if (!notas.At) return ['Por favor, avalie o atendimento.', $('estrelasAt')];
+  if (!notas.Pj) return ['Por favor, avalie o projeto.', $('estrelasPj')];
   return null;
 }
 function validar(){
@@ -232,7 +246,7 @@ $('form').addEventListener('submit', async ev => {
   const f = faltando();
   if (f) { $('erro').textContent = f[0]; if (f[1] && f[1].focus && f[1].tagName !== 'DIV') f[1].focus(); else if (f[1]) f[1].scrollIntoView({behavior:'smooth', block:'center'}); return; }
   const btn = $('enviar'); btn.disabled = true; btn.textContent = 'Enviando…'; $('erro').textContent = '';
-  const dados = { cliente: $('cliente').value.trim(), corretor: corretorFixo || padronizar(nomeCorretor()) || 'Não informado', nota,
+  const dados = { cliente: $('cliente').value.trim(), corretor: corretorFixo || padronizar(nomeCorretor()) || 'Não informado', nota: notas.At, notaProjeto: notas.Pj,
                   obs: $('obsCampo').value.trim(), origem, v: visita, site: $('site').value };
   try{
     let r = { ok: true };
@@ -242,8 +256,8 @@ $('form').addEventListener('submit', async ev => {
     } else { await new Promise(s => setTimeout(s, 600)); }
     if (!r.ok) throw new Error(r.erro || 'Não foi possível enviar.');
     const primeiro = dados.cliente.split(/\s+/)[0];
-    $('fimTitulo').textContent = 'Muito obrigado, ' + primeiro.charAt(0).toUpperCase() + primeiro.slice(1).toLowerCase() + '.';
-    $('fimTexto').textContent = nota <= corte
+    $('fimTitulo').textContent = primeiro ? 'Muito obrigado, ' + primeiro.charAt(0).toUpperCase() + primeiro.slice(1).toLowerCase() + '.' : 'Muito obrigado.';
+    $('fimTexto').textContent = notaBaixa()
       ? 'Sua avaliação chegou diretamente à nossa direção e será tratada com toda a atenção.'
       : 'Até breve.';
     $('app').classList.add('enviado'); window.scrollTo(0, 0);
@@ -256,8 +270,7 @@ $('form').addEventListener('submit', async ev => {
 
 /* ---------- Modo tablet: volta ao início sozinho e mantém a tela ligada ---------- */
 function reiniciar(){
-  $('form').reset(); nota = 0; pintar();
-  $('obs').classList.remove('aberta'); $('obsCampo').value = ''; $('erro').textContent = '';
+  $('form').reset(); notas.At = 0; notas.Pj = 0; pintar(); atualizarObs(); $('obsCampo').value = ''; $('erro').textContent = '';
   if ($('corretor')) { $('corretor').value = ''; $('corretor').removeAttribute('list'); }
   const btn = $('enviar'); btn.disabled = false; btn.textContent = 'Enviar';
   $('app').classList.remove('enviado'); validar(); window.scrollTo(0, 0);
@@ -267,7 +280,7 @@ if (tablet){
   let ultimo = Date.now();
   ['touchstart','pointerdown','keydown','input'].forEach(t => document.addEventListener(t, () => ultimo = Date.now(), {passive:true}));
   setInterval(() => {   /* formulário começado e abandonado por 2 min -> limpa */
-    const começado = $('cliente').value || nota || $('obsCampo').value || ($('corretor') && $('corretor').value);
+    const começado = $('cliente').value || notas.At || notas.Pj || $('obsCampo').value || ($('corretor') && $('corretor').value);
     if (!$('app').classList.contains('enviado') && começado && Date.now() - ultimo > 120000) reiniciar();
   }, 10000);
   let trava = null;
